@@ -1,0 +1,11 @@
+site_name: actividad21-4A
+site_url: https://vosko2049.github.io/actividad21-4A/
+
+theme:
+  name: material
+
+nav:
+  - Ejercicio 1B: ejercicio1B.md
+  - Ejercicio 2B: ejercicio2B.md
+  - Ejercicio 3B: ejercicio3B.md
+  - Ejercicio 4B: ejercicio4B.md
