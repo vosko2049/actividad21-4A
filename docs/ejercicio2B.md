@@ -1,68 +1,71 @@
-# Ejercicio 2B — Despliegue de blog Jekyll en Amazon S3
+# Ejercicio 2B: blog Lagrange con AWS Amplify y GitHub (CI/CD)
 
-## 1. Motivo de la adaptación a Amazon S3
-El enunciado original planteaba el despliegue mediante AWS Amplify. Sin embargo, debido a restricciones de permisos en la cuenta de AWS utilizada para la práctica, no es posible crear ni gestionar aplicaciones en Amplify. Por este motivo, se ha adaptado el ejercicio para desplegar el sitio estático compilado en Amazon S3 con alojamiento de sitios web estáticos.
+Conexión del repositorio del ejercicio 2A a AWS Amplify para que cada `git push`
+compile el sitio en la nube y lo publique con HTTPS.
 
----
+!!! warning "Incidencia en el laboratorio"
+    En la cuenta de AWS de la práctica no fue posible crear ni gestionar
+    aplicaciones en Amplify por restricciones de permisos. Como alternativa
+    temporal el sitio compilado se publicó en el bucket
+    `iaw-actividad-2b-perez-bosco` (endpoint:
+    <http://iaw-actividad-2b-perez-bosco.s3-website-us-east-1.amazonaws.com>).
+    El repositorio ya queda preparado para Amplify; cuando el servicio esté
+    disponible solo falta crear la app siguiendo los pasos de abajo y anotar
+    aquí la URL resultante.
 
-## 2. Datos del despliegue
-- **Repositorio / Proyecto local:** `C:\GitHub\actividad21-2A`
-- **Generador estático y tema:** Jekyll con el tema **Lagrange**
-- **Carpeta de compilación:** `docs/`
-- **Nombre del bucket S3:** `iaw-actividad-2b-perez-bosco`
-- **Región:** `us-east-1`
-- **Punto de enlace del sitio web estático:** `http://iaw-actividad-2b-perez-bosco.s3-website-us-east-1.amazonaws.com`
+## 1. Preparar el repositorio
 
----
+El `_config.yml` principal se mantiene para GitHub Pages
+(`baseurl: "/actividad21-2A"`, salida en `docs/`). Para Amplify se añade
+`_config.aws.yml`, que solo cambia lo necesario:
 
-## 3. Preparación del entorno y compilación local
-1. **Entorno en Windows:** Se instaló **RubyInstaller + DevKit (MSYS2)** para disponer de `ruby`, `gem` y `bundle` y poder compilar gemas nativas desde la terminal de VS Code.
-2. **Instalación de dependencias:** Se ejecutó el siguiente comando en la raíz del proyecto para instalar las gemas necesarias del tema Lagrange (como `jekyll-sitemap ~> 1.3`):
-   ```powershell
-   bundle install
-   ```
-3. **Configuración de `_config.yml`:** Se ajustó la configuración para que los enlaces y recursos apunten correctamente al endpoint de S3 desde la raíz del bucket:
-   ```yaml
-   baseurl: ""
-   url: "http://iaw-actividad-2b-perez-bosco.s3-website-us-east-1.amazonaws.com"
-   ```
-4. **Compilación del sitio:** Se generó el sitio web estático dentro de la carpeta `docs/`:
-   ```powershell
-   bundle exec jekyll build
-   ```
-   Tras compilar, dentro de `docs/` quedan generados los archivos finales (`index.html`, `404.html`, `about.html`, `assets/`, entradas del blog, `sitemap.xml`, etc.).
+```yaml
+baseurl: ""
+url: ""   # se completa con el dominio que dé Amplify
+destination: _site
+exclude:
+  - vendor
+  - docs
+```
 
----
+`destination: _site` es necesario porque el `amplify.yml` publica `_site`,
+mientras que en local el sitio se genera en `docs/` para GitHub Pages.
 
-## 4. Configuración del bucket en Amazon S3
-1. **Creación del bucket:** Se creó el bucket `iaw-actividad-2b-perez-bosco` en la región `us-east-1`.
-2. **Acceso público:** En la pestaña **Permisos**, se desactivó la opción **Bloquear todo el acceso público** y se confirmó el cambio.
-3. **Alojamiento de sitios web estáticos:** En la pestaña **Propiedades → Alojamiento de sitios web estáticos**, se habilitó el servicio configurando:
-   - **Documento de índice:** `index.html`
-   - **Documento de error:** `404.html`
-4. **Política de bucket:** En **Permisos → Política del bucket**, se añadió una política de solo lectura pública para permitir el acceso HTTP a los objetos del sitio:
-   ```json
-   {
-     "Version": "2012-10-17",
-     "Statement": [
-       {
-         "Sid": "LecturaPublica",
-         "Effect": "Allow",
-         "Principal": "*",
-         "Action": "s3:GetObject",
-         "Resource": "arn:aws:s3:::iaw-actividad-2b-perez-bosco/*"
-       }
-     ]
-   }
-   ```
+En la raíz del repositorio se crea `amplify.yml`:
 
----
+```yaml
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - ruby -v
+        - gem install bundler
+        - bundle config set path 'vendor/bundle'
+        - bundle install
+    build:
+      commands:
+        - JEKYLL_ENV=production bundle exec jekyll build --config _config.yml,_config.aws.yml
+  artifacts:
+    baseDirectory: _site
+    files:
+      - '**/*'
+  cache:
+    paths:
+      - 'vendor/**/*'
+```
 
-## 5. Subida del sitio y verificación
-1. **Carga de archivos:** En **Objetos → Cargar**, se subió **únicamente el contenido interior** de la carpeta `docs/` (sin subir la propia carpeta `docs/` ni el código fuente del proyecto como `Gemfile` o `_config.yml`), de modo que `index.html` y `404.html` queden directamente en la raíz del bucket.
-2. **Comprobación en el navegador:** Se accedió a `http://iaw-actividad-2b-perez-bosco.s3-website-us-east-1.amazonaws.com` verificando:
-   - Carga correcta de la portada con los estilos del tema Lagrange.
-   - Navegación funcional hacia páginas internas (`about.html`, `contact.html`, etc.) y entradas del blog.
-   - Respuesta correcta de la página personalizada `404.html` al acceder a una ruta inexistente.
+## 2. Crear la app en Amplify
 
----
+1. **Amplify → Crear aplicación → GitHub**, autorizar y elegir el repositorio
+   `actividad21-2A` y la rama `main`.
+2. Comprobar que Amplify lee `amplify.yml` y que el directorio de salida es `_site`.
+3. Guardar e implementar, siguiendo las fases Provision → Build → Deploy.
+4. Abrir la URL `https://main.XXXX.amplifyapp.com`, escribirla en el `url` de
+   `_config.aws.yml`, hacer `push` y comprobar que se redespliega solo.
+
+## 3. Verificación
+
+- [ ] La portada carga con estilos desde el dominio de Amplify (HTTPS).
+- [ ] Los enlaces internos no llevan el prefijo `/actividad21-2A`.
+- [ ] Un `push` a `main` dispara un nuevo despliegue sin intervención manual.
