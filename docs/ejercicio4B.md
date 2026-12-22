@@ -1,41 +1,76 @@
-# Ejercicio 4B — Despliegue de MkDocs (`actividad21-4A`) con S3, CloudFront y nota sobre Amplify
+# Ejercicio 4B: documentación MkDocs en S3, Amplify y CloudFront
 
-## Resumen
-En este ejercicio se documenta la publicación del sitio de documentación **MkDocs** (`actividad21-4A`), generado en la instancia EC2 `IAW-4A` con entorno virtual Python (`~/actividad21-4A`) y código fuente gestionado en el repositorio `vosko2049/actividad21-4A` (`~/repo-4A`), utilizando **Amazon S3** y **Amazon CloudFront**, junto con la incidencia registrada respecto a **AWS Amplify**.
+La documentación del ejercicio 4A se sube a un bucket S3 público y se sirve de
+dos formas desde el mismo bucket: con Amplify (parte A) y con una distribución
+de CloudFront creada a mano (parte B).
 
-## 1. Compilación previa en `IAW-4A`
-Con el entorno virtual activado dentro del repositorio clonado (`~/repo-4A`):
+!!! warning "Incidencia en el laboratorio"
+    En la cuenta de AWS de la práctica Amplify y CloudFront presentaron
+    restricciones de permisos. Los pasos quedan documentados para ejecutarlos
+    en cuanto estén disponibles; hay que anotar aquí las URL reales y la
+    política final del bucket, sin dar por hecho ningún despliegue.
 
-    source ~/actividad21-4A/bin/activate
-    cd ~/repo-4A
-    mkdocs build --clean
+## 1. Compilar la documentación
 
-Comprobaciones realizadas:
-- Verificación de `site/index.html` y de los activos estáticos generados.
-- Revisión de enlaces internos y rutas en `mkdocs.yml` (`nav` con `index.md`, `ejercicio1B.md`, `ejercicio2B.md`, `ejercicio3B.md` y `ejercicio4B.md`).
+En la instancia del laboratorio, con el entorno virtual activado:
 
-## 2. Bucket público de Amazon S3 como origen
-1. Creación de un bucket en Amazon S3 para los artefactos compilados de la documentación (por ejemplo, `actividad21-4a-docs-vosko2049`).
-2. Configuración de **Permisos**:
-   - Desactivación del bloqueo de acceso público según los requisitos del escenario de origen público.
-   - Aplicación de política de lectura pública (`s3:GetObject`) limitada al ARN del bucket.
-3. Carga del **contenido** de `site/` en la raíz del bucket (evitando anidar una carpeta `site/` adicional).
-4. Activación de **Alojamiento de sitios web estáticos** en **Propiedades** con documento de índice `index.html` y documento de error `404.html`.
+```bash
+source ~/actividad21-4A/bin/activate
+cd ~/repo-4A
+mkdocs build --clean
+ls site/index.html site/404.html
+```
 
-## 3. Distribución con Amazon CloudFront
-1. Creación de una distribución en CloudFront apuntando al bucket S3 configurado.
-2. Definición de `index.html` como **Default root object**.
-3. Espera hasta que el estado cambie a **Deployed**.
-4. Validación de carga desde la URL `https://<distribucion>.cloudfront.net` (portada, hojas de estilo, búsqueda y páginas `ejercicio1B`–`ejercicio4B`).
+El resultado queda en `site/`. El `site_url` de `mkdocs.yml` apunta a GitHub
+Pages; si la URL principal pasara a ser la de CloudFront, habría que ajustarlo
+y recompilar.
 
-## 4. Nota sobre AWS Amplify
-En este entorno/cuenta no es posible utilizar **AWS Amplify** para completar el flujo previsto (misma limitación ya encontrada en el Ejercicio 3B). Por ello:
-- Se deja documentada la restricción del servicio en el bloque de Amplify.
-- Se mantiene operativa y verificada la alternativa mediante **Amazon S3** (alojamiento estático / origen) y **Amazon CloudFront** (distribución HTTPS), complementada con el despliegue automatizado de la documentación en GitHub Pages (vía GitHub Actions) y Cloudflare Pages.
+## 2. Bucket público
 
-## 5. Publicación del documento en el repositorio
+1. Crear el bucket `iaw-actividad-4b-perez-bosco` en la región de trabajo.
+2. Desactivar el bloqueo de acceso público.
+3. Activar el alojamiento web estático con `index.html` y `404.html`.
+4. Aplicar la política de lectura pública sobre
+   `arn:aws:s3:::iaw-actividad-4b-perez-bosco/*`.
+5. Subir la documentación y comprobar el endpoint web:
 
-    cd ~/repo-4A
-    git add docs/ejercicio4B.md mkdocs.yml
-    git commit -m "Añadir documentación del ejercicio 4B"
-    git push
+```bash
+aws s3 sync site/ s3://iaw-actividad-4b-perez-bosco --delete
+```
+
+Endpoint: `http://iaw-actividad-4b-perez-bosco.s3-website-us-east-1.amazonaws.com`
+(ajustar la región si el bucket se crea en otra).
+
+## 3. Parte A: el bucket alimenta a Amplify
+
+1. **Amplify → Crear aplicación → Amazon S3**.
+2. Elegir el bucket `iaw-actividad-4b-perez-bosco` sin prefijo (los archivos
+   están en la raíz) y poner nombre de rama `main`.
+3. Guardar e implementar y abrir `https://main.XXXX.amplifyapp.com`.
+4. Volver a la política del bucket: Amplify añade una regla propia para poder
+   leer el bucket. Copiar aquí la política completa resultante y explicar qué
+   hace cada regla: la de lectura pública (`s3:GetObject` para `*`) y la que
+   añade Amplify para su distribución.
+
+## 4. Parte B: CloudFront delante del bucket
+
+1. **CloudFront → Crear distribución**.
+2. Origen: pegar a mano el endpoint web del bucket
+   (`iaw-actividad-4b-perez-bosco.s3-website-us-east-1.amazonaws.com`), no el
+   bucket que sugiere el desplegable, porque solo el endpoint web resuelve
+   `index.html` y `404.html` como sitio estático.
+3. Protocolo del origen: **solo HTTP**, porque el endpoint web de S3 no admite HTTPS.
+4. Política de protocolo del visor: **redirigir HTTP a HTTPS**.
+5. Resto de opciones por defecto, sin WAF. Objeto raíz por defecto: `index.html`.
+6. Esperar a que el estado sea **Implementada** y abrir
+   `https://dXXXXXXXX.cloudfront.net`.
+
+## 5. Actualizar en los dos sitios
+
+1. Editar una página de `docs/`, recompilar con `mkdocs build --clean` y
+   sincronizar con `aws s3 sync site/ s3://iaw-actividad-4b-perez-bosco --delete`.
+2. Comprobar qué se ve en cada URL: el endpoint de S3 y Amplify reflejan el
+   cambio al momento; CloudFront puede tardar por la caché, y si hace falta se
+   crea una invalidación (`/*`) en la distribución.
+3. Anotar aquí las URL reales de Amplify y CloudFront y el resultado de la
+   comprobación.
