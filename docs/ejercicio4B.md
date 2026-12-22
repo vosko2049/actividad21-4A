@@ -5,10 +5,20 @@ dos formas desde el mismo bucket: con Amplify (parte A) y con una distribución
 de CloudFront creada a mano (parte B).
 
 !!! warning "Incidencia en el laboratorio"
-    En la cuenta de AWS de la práctica Amplify y CloudFront presentaron
-    restricciones de permisos. Los pasos quedan documentados para ejecutarlos
-    en cuanto estén disponibles; hay que anotar aquí las URL reales y la
-    política final del bucket, sin dar por hecho ningún despliegue.
+    En la cuenta de alumno Amplify y CloudFront están bloqueados por
+    permisos, así que la documentación se sirve directamente desde el
+    endpoint web del bucket S3. Los pasos de Amplify y CloudFront quedan
+    documentados abajo para ejecutarlos cuando estén disponibles.
+
+- **Bucket:** `iaw-actividad-4b-perez-bosco`
+- **Endpoint web:** <http://iaw-actividad-4b-perez-bosco.s3-website-us-east-1.amazonaws.com>
+
+La política del bucket permite lectura pública (`s3:GetObject` para
+cualquier principal sobre `arn:aws:s3:::iaw-actividad-4b-perez-bosco/*`),
+que es lo que hace que el sitio sea visible sin credenciales. Sin
+CloudFront no hay HTTPS ni caché de CDN: cada visita va directa a S3 y una
+actualización se ve en cuanto se resuben los archivos, como se comprobó al
+sustituir la primera versión subida por la documentación actualizada.
 
 ## 1. Compilar la documentación
 
