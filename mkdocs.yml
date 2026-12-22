@@ -1,10 +1,25 @@
-site_name: actividad21-4A
+site_name: Actividad 21 - Bosco Pérez Sañudo
+site_description: Documentación de los ejercicios 1B, 2B, 3B y 4B de la Actividad 2.1
 site_url: https://vosko2049.github.io/actividad21-4A/
+repo_url: https://github.com/vosko2049/actividad21-4A
+repo_name: vosko2049/actividad21-4A
 
 theme:
   name: material
+  language: es
+  features:
+    - navigation.tabs
+    - search.highlight
+    - content.code.copy
+
+markdown_extensions:
+  - tables
+  - admonition
+  - pymdownx.highlight
+  - pymdownx.superfences
 
 nav:
+  - Inicio: index.md
   - Ejercicio 1B: ejercicio1B.md
   - Ejercicio 2B: ejercicio2B.md
   - Ejercicio 3B: ejercicio3B.md

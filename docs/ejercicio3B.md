@@ -1,86 +1,58 @@
-# Ejercicio 3B: Despliegue manual del sitio Jekyll en Amazon S3
+# Ejercicio 3B: sitio del ejercicio 3A en AWS sin Git
 
-En este ejercicio se publica el sitio web estático desarrollado en el Ejercicio 3A utilizando **Amazon S3** como servidor de alojamiento estático (alternativa a AWS Amplify sin Git cuando Amplify no está disponible).
+Publicación del sitio del ejercicio 3A (Sendas Libres, tema Chirpy) en AWS
+sin conectar ningún repositorio: se compila en local y se sube el resultado
+a mano. AWS no compila nada; publica exactamente lo que se sube.
 
-> **Nota sobre la rama de trabajo:** Se utiliza una rama independiente llamada `bucket` para mantener la configuración específica de AWS (`baseurl: ""`) separada de la rama `gh-pages`.
+!!! warning "Incidencia en el laboratorio"
+    El enunciado pide AWS Amplify sin Git, subiendo un ZIP de `_site` a un
+    entorno `staging`. En la cuenta de alumno Amplify está bloqueado por
+    permisos, así que el despliegue se ha realizado en un bucket S3 con
+    alojamiento web estático, manteniendo el mismo procedimiento manual.
 
----
+- **Repositorio:** `vosko2049/actividad21-3A`
+- **Sitio en Netlify (3A):** <https://actividad21-3a-bosco.netlify.app/>
+- **Bucket:** `iaw-actividad-3b-perez-bosco`
+- **Endpoint web:** <http://iaw-actividad-3b-perez-bosco.s3-website-us-east-1.amazonaws.com>
 
-## 1. Crear la rama `bucket` en local
+## 1. Compilar el sitio
 
-Para no alterar la configuración de GitHub Pages, creamos y cambiamos a una nueva rama llamada `bucket`:
+El sitio se sirve desde la raíz del bucket, así que se compila con una
+configuración adicional, `_config.aws.yml`, que solo cambia la `url` por el
+endpoint del bucket y deja `baseurl: ""`:
 
 ```bash
-git checkout -b bucket
+bundle install
+bundle exec jekyll build --config _config.yml,_config.aws.yml
 ```
 
----
+El resultado queda en `_site/`, con `index.html` en su raíz.
 
-## 2. Preparar `_config.yml` y compilar el sitio
+## 2. Crear el bucket y subir el sitio
 
-En Amazon S3 el sitio se sirve desde la raíz del dominio, por lo que debemos ajustar el archivo `_config.yml`:
+1. Crear el bucket `iaw-actividad-3b-perez-bosco` en `us-east-1`.
+2. Desactivar el bloqueo de acceso público.
+3. Activar el alojamiento web estático con documento índice `index.html` y
+   documento de error `404.html`.
+4. Aplicar la política de lectura pública (`s3:GetObject` sobre
+   `arn:aws:s3:::iaw-actividad-3b-perez-bosco/*`).
+5. Subir **solo el contenido** de `_site`, desde la consola o con AWS CLI:
 
-1. Modifica la clave `baseurl` dejándola vacía:
-   ```yaml
-   baseurl: ""
-   ```
-2. Actualiza la clave `url` con el endpoint del sitio web estático que te proporcionará el bucket S3 (sustituyendo `NOMBRE-BUCKET` y `REGION` por los tuyos):
-   ```yaml
-   url: "http://iaw-actividad-3b-perez-bosco.s3-website-us-east-1.amazonaws.com"
-   ```
-3. Compila el sitio en local para generar la carpeta `_site`:
-   ```bash
-   bundle exec jekyll build
-   ```
-4. Comprueba que los archivos `_site/index.html` y `_site/404.html` se han generado correctamente.
+```bash
+aws s3 sync _site/ s3://iaw-actividad-3b-perez-bosco --delete
+```
 
----
+## 3. Prueba de actualización
 
-## 3. Crear y configurar el bucket en Amazon S3 (Consola AWS)
+Se añadió al About la próxima salida del club. El cambio se subió a GitHub,
+Netlify lo desplegó automáticamente, y para el bucket se repitió el proceso
+manual: `git pull`, recompilar con `_config.aws.yml` y resubir el contenido
+de `_site`. El cambio se comprobó en el endpoint del bucket.
 
-1. Accede a la consola de **Amazon S3** y haz clic en **Crear bucket**.
-2. Asigna un nombre único global, por ejemplo:
-   `iaw-actividad21-3B-perez-bosco`
-   y selecciona la región de trabajo.
-3. En la pestaña **Permisos**, desactiva la opción **Bloquear todo el acceso público** y confirma el aviso de seguridad.
-4. En la pestaña **Propiedades** → **Alojamiento de sitios web estáticos**, selecciona **Habilitar**:
-   - **Documento de índice:** `index.html`
-   - **Documento de error:** `404.html`
-5. En la pestaña **Permisos** → **Política del bucket**, añade la siguiente política sustituyendo `NOMBRE BUCKET` por el nombre real de tu bucket:
-   ```json
- {
-  "Version": "2012-10-17",
-  "Id": "Policy",
-  "Statement": [
-    {
-      "Effect": "Allow",
-      "Principal": {
-        "AWS": "*"
-      },
-      "Action": "s3:GetObject",
-      "Resource": "arn:aws:s3:::iaw-actividad-3b-perez-bosco/*"
-    }
-  ]
-}
-   ```
+## 4. Verificación
 
----
-
-## 4. Subir el sitio compilado al bucket
-
-### Opción A: Subida manual desde la consola web
-1. Entra en tu bucket y ve a **Objetos** → **Cargar**.
-2. Arrastra todo el **contenido** de la carpeta `_site` (es importante no subir la carpeta `_site` como tal, para que `index.html` quede en la raíz del bucket).
-3. Haz clic en **Cargar** y espera a que finalice la transferencia
----
-
-## 5. Comprobación y despliegue de la rama
-
-1. En **Propiedades** → **Alojamiento de sitios web estáticos**, copia el **Punto de enlace del sitio web del bucket** (`http://iaw-actividad-3b-perez-bosco.s3-website-us-east-1.amazonaws.com`).
-2. Ábrelo en el navegador y verifica que la portada, las imágenes, las páginas internas y un enlace inexistente (error 404) cargan correctamente.
-3. Guarda y sube tus cambios en la rama `bucket`:
-   ```bash
-   git add .
-   git commit -m "Ejercicio 3"
-   git push -u origin bucket
-   ```
+- [x] La portada carga con estilos desde el endpoint del bucket.
+- [x] About, categorías, etiquetas, archivo y las tres rutas responden.
+- [x] Una URL inexistente devuelve la página 404 del sitio.
+- [x] No hay código fuente en el bucket (`_config.yml` devuelve 404).
+- [x] La actualización manual se refleja en el bucket.

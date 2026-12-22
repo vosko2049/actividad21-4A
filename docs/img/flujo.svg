@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="260" viewBox="0 0 900 260">
+  <rect width="900" height="260" fill="#ffffff"/>
+  <g font-family="sans-serif" font-size="24" text-anchor="middle">
+    <rect x="30" y="90" width="180" height="80" rx="12" fill="#e8f0fe"/><text x="120" y="138" fill="#1f3a5f">Markdown</text>
+    <rect x="280" y="90" width="180" height="80" rx="12" fill="#e8f0fe"/><text x="370" y="138" fill="#1f3a5f">MkDocs</text>
+    <rect x="530" y="40" width="320" height="60" rx="12" fill="#e6f4ea"/><text x="690" y="78" fill="#14532d">GitHub Pages / Cloudflare</text>
+    <rect x="530" y="150" width="320" height="60" rx="12" fill="#fef7e0"/><text x="690" y="188" fill="#7a4d00">S3 + Amplify / CloudFront</text>
+    <path d="M210 130 H280 M460 115 L530 75 M460 145 L530 180" stroke="#444" stroke-width="3" fill="none"/>
+  </g>
+</svg>
